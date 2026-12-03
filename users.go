@@ -559,6 +559,38 @@ func (api *Client) GetUsersCacheContext(ctx context.Context, teamID string, para
 	return output, nil
 }
 
+type GetCachedUsersListParameters struct {
+	Token                   string   `json:"token"`
+	Channels                []string `json:"channels"`
+	Filter                  string   `json:"filter"`
+	Count                   int      `json:"count,omitempty"`
+	Marker                  string   `json:"marker,omitempty"`
+	IncludeProfileOnlyUsers bool     `json:"include_profile_only_users,omitempty"`
+}
+
+type GetCachedUsersListResponse struct {
+	SlackResponse
+	Results    []*User `json:"results"`
+	NextMarker string  `json:"next_marker"`
+}
+
+func (api *Client) GetUsersListCacheContext(ctx context.Context, teamID string, params GetCachedUsersListParameters) (*GetCachedUsersListResponse, error) {
+	if api == nil {
+		return nil, ErrNilClient
+	}
+	params.Token = api.token
+	var resp GetCachedUsersListResponse
+	err := api.postEdgeAPI(ctx, teamID, "users.list", params, &resp)
+	if err != nil {
+		return nil, err
+	}
+	err = resp.Err()
+	if err != nil {
+		return nil, err
+	}
+	return &resp, nil
+}
+
 // GetUserByEmail will retrieve the complete user information by email.
 // For more information see the GetUserByEmailContext documentation.
 func (api *Client) GetUserByEmail(email string) (*User, error) {
