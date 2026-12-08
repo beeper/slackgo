@@ -36,6 +36,7 @@ type UserGroupPrefs struct {
 
 type userGroupResponseFull struct {
 	UserGroups []UserGroup `json:"usergroups"`
+	Subteams   []UserGroup `json:"subteams"`
 	UserGroup  UserGroup   `json:"usergroup"`
 	Users      []string    `json:"users"`
 	SlackResponse
@@ -332,6 +333,40 @@ func (api *Client) GetUserGroupsContext(ctx context.Context, options ...GetUserG
 		return nil, err
 	}
 	return response.UserGroups, nil
+}
+
+// GetSubteamInfoContext returns user group info for a single subteam ID via subteams.info.
+func (api *Client) GetSubteamInfoContext(ctx context.Context, userGroupID string, options ...GetUserGroupsOption) ([]UserGroup, error) {
+	if api == nil {
+		return nil, ErrNilClient
+	}
+	params := GetUserGroupsParams{}
+	for _, opt := range options {
+		opt(&params)
+	}
+
+	values := url.Values{
+		"token":     {api.token},
+		"usergroup": {userGroupID},
+	}
+	if params.TeamID != "" {
+		values.Add("team_id", params.TeamID)
+	}
+	if params.IncludeCount {
+		values.Add("include_count", "true")
+	}
+	if params.IncludeDisabled {
+		values.Add("include_disabled", "true")
+	}
+	if params.IncludeUsers {
+		values.Add("include_users", "true")
+	}
+
+	response, err := api.userGroupRequest(ctx, "subteams.info", values)
+	if err != nil {
+		return nil, err
+	}
+	return response.Subteams, nil
 }
 
 // UpdateUserGroupsOption options for the UpdateUserGroup method call.
