@@ -95,8 +95,8 @@ func (c *TableRawNumberCell) WithText(text string) *TableRawNumberCell {
 }
 
 type TableUnknownCell struct {
-	Type TableCellType `json:"type"`
-	raw  json.RawMessage
+	Type TableCellType
+	Raw  string
 }
 
 func (c TableUnknownCell) TableCellType() TableCellType {
@@ -104,11 +104,7 @@ func (c TableUnknownCell) TableCellType() TableCellType {
 }
 
 func (c TableUnknownCell) MarshalJSON() ([]byte, error) {
-	if c.raw != nil {
-		return c.raw, nil
-	}
-	type alias TableUnknownCell
-	return json.Marshal(alias(c))
+	return []byte(c.Raw), nil
 }
 
 // TableBlock defines a block that lets you use a table to display your data.
@@ -190,7 +186,7 @@ func (s *TableBlock) UnmarshalJSON(data []byte) error {
 			case TableCellRichText:
 				cell = &TableRichTextCell{}
 			default:
-				row = append(row, &TableUnknownCell{Type: probe.Type, raw: append(json.RawMessage(nil), rawCell...)})
+				row = append(row, &TableUnknownCell{Type: probe.Type, Raw: string(rawCell)})
 				continue
 			}
 			if err := json.Unmarshal(rawCell, cell); err != nil {
