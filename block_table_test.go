@@ -187,5 +187,9 @@ func TestTableBlockUnsupportedCellType(t *testing.T) {
 	payload := `{"type":"table","rows":[[{"type":"bogus","text":"x"}]]}`
 	var tb TableBlock
 	err := json.Unmarshal([]byte(payload), &tb)
-	assert.Error(t, err)
+	assert.NoError(t, err)
+	assert.IsType(t, &TableUnknownCell{}, tb.Rows[0][0])
+	out, err := json.Marshal(tb.Rows[0][0])
+	assert.NoError(t, err)
+	assert.JSONEq(t, `{"type":"bogus","text":"x"}`, string(out))
 }

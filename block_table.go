@@ -2,7 +2,6 @@ package slack
 
 import (
 	"encoding/json"
-	"fmt"
 )
 
 // TableCellType identifies the variant of a cell inside a TableBlock row.
@@ -95,6 +94,23 @@ func (c *TableRawNumberCell) WithText(text string) *TableRawNumberCell {
 	return c
 }
 
+type TableUnknownCell struct {
+	Type TableCellType `json:"type"`
+	raw  json.RawMessage
+}
+
+func (c TableUnknownCell) TableCellType() TableCellType {
+	return c.Type
+}
+
+func (c TableUnknownCell) MarshalJSON() ([]byte, error) {
+	if c.raw != nil {
+		return c.raw, nil
+	}
+	type alias TableUnknownCell
+	return json.Marshal(alias(c))
+}
+
 // TableBlock defines a block that lets you use a table to display your data.
 //
 // Rows is an array of cell arrays. Each cell is a TableRichTextCell, TableRawTextCell,
@@ -174,7 +190,8 @@ func (s *TableBlock) UnmarshalJSON(data []byte) error {
 			case TableCellRichText:
 				cell = &TableRichTextCell{}
 			default:
-				return fmt.Errorf("unsupported table cell type %q", probe.Type)
+				row = append(row, &TableUnknownCell{Type: probe.Type, raw: append(json.RawMessage(nil), rawCell...)})
+				continue
 			}
 			if err := json.Unmarshal(rawCell, cell); err != nil {
 				return err
