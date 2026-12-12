@@ -536,6 +536,7 @@ type GetCachedUsersResponse struct {
 	Results           []*User         `json:"results"`
 	PresenceActiveIDs []string        `json:"presence_active_ids"`
 	CanInteract       map[string]bool `json:"can_interact"`
+	PendingIDs        []string        `json:"pending_ids"`
 }
 
 func (api *Client) GetUsersCacheContext(ctx context.Context, teamID string, params GetCachedUsersParameters) (map[string]*User, error) {
@@ -543,20 +544,34 @@ func (api *Client) GetUsersCacheContext(ctx context.Context, teamID string, para
 		return nil, ErrNilClient
 	}
 	params.Token = api.token
-	var resp GetCachedUsersResponse
-	err := api.postEdgeAPI(ctx, teamID, "users.info", params, &resp)
-	if err != nil {
-		return nil, err
+	output := make(map[string]*User, len(params.UpdatedIDs))
+	for attempt := 1; ; attempt++ {
+		var resp GetCachedUsersResponse
+		err := api.postEdgeAPI(ctx, teamID, "users.info", params, &resp)
+		if err != nil {
+			return nil, err
+		}
+		err = resp.Err()
+		if err != nil {
+			return nil, err
+		}
+		for _, user := range resp.Results {
+			output[user.ID] = user
+		}
+		if len(resp.PendingIDs) == 0 || attempt > 3 {
+			return output, nil
+		}
+		updatedIDs := make(map[string]int64, len(resp.PendingIDs))
+		for _, id := range resp.PendingIDs {
+			updatedIDs[id] = params.UpdatedIDs[id]
+		}
+		params.UpdatedIDs = updatedIDs
+		select {
+		case <-ctx.Done():
+			return nil, ctx.Err()
+		case <-time.After(time.Duration(attempt) * 500 * time.Millisecond):
+		}
 	}
-	err = resp.Err()
-	if err != nil {
-		return nil, err
-	}
-	output := make(map[string]*User, len(resp.Results))
-	for _, user := range resp.Results {
-		output[user.ID] = user
-	}
-	return output, nil
 }
 
 type GetCachedUsersListParameters struct {
