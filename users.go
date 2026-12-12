@@ -548,12 +548,13 @@ func (api *Client) GetUsersCacheContext(ctx context.Context, teamID string, para
 	for attempt := 1; ; attempt++ {
 		var resp GetCachedUsersResponse
 		err := api.postEdgeAPI(ctx, teamID, "users.info", params, &resp)
-		if err != nil {
-			return nil, err
+		if err == nil {
+			err = resp.Err()
 		}
-		err = resp.Err()
-		if err != nil {
+		if err != nil && attempt == 1 {
 			return nil, err
+		} else if err != nil {
+			return output, nil
 		}
 		for _, user := range resp.Results {
 			output[user.ID] = user
@@ -568,7 +569,7 @@ func (api *Client) GetUsersCacheContext(ctx context.Context, teamID string, para
 		params.UpdatedIDs = updatedIDs
 		select {
 		case <-ctx.Done():
-			return nil, ctx.Err()
+			return output, nil
 		case <-time.After(time.Duration(attempt) * 500 * time.Millisecond):
 		}
 	}
