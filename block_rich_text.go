@@ -51,6 +51,10 @@ func (e *RichTextBlock) UnmarshalJSON(b []byte) error {
 			elem = &RichTextQuote{}
 		case RTEPreformatted:
 			elem = &RichTextPreformatted{}
+		case RTEHeader:
+			elem = &RichTextHeader{}
+		case RTEDivider:
+			elem = &RichTextDivider{}
 		default:
 			elems = append(elems, &RichTextUnknown{
 				Type: s.Type,
@@ -87,6 +91,8 @@ type RichTextElement interface {
 }
 
 const (
+	RTEDivider      RichTextElementType = "rich_text_divider"
+	RTEHeader       RichTextElementType = "rich_text_header"
 	RTEList         RichTextElementType = "rich_text_list"
 	RTEPreformatted RichTextElementType = "rich_text_preformatted"
 	RTEQuote        RichTextElementType = "rich_text_quote"
@@ -292,6 +298,18 @@ func NewRichTextPreformatted(border int, language string, elements ...RichTextSe
 		Border:   border,
 		Language: language,
 	}
+}
+
+func NewRichTextHeader(level int, elements ...RichTextSectionElement) *RichTextHeader {
+	return &RichTextHeader{
+		Type:     RTEHeader,
+		Elements: elements,
+		Level:    level,
+	}
+}
+
+func NewRichTextDivider() *RichTextDivider {
+	return &RichTextDivider{Type: RTEDivider}
 }
 
 // NewRichTextSection creates a new rich text section from the provided elements. The
@@ -694,4 +712,41 @@ func (s *RichTextPreformatted) UnmarshalJSON(b []byte) error {
 		Language: standalone.Language,
 	}
 	return nil
+}
+
+type RichTextHeader struct {
+	Type     RichTextElementType      `json:"type"`
+	Elements []RichTextSectionElement `json:"elements"`
+	Level    int                      `json:"level,omitempty"`
+}
+
+func (s *RichTextHeader) RichTextElementType() RichTextElementType {
+	return s.Type
+}
+
+func (s *RichTextHeader) UnmarshalJSON(b []byte) error {
+	var rts RichTextSection
+	if err := json.Unmarshal(b, &rts); err != nil {
+		return err
+	}
+	var standalone struct {
+		Level int `json:"level"`
+	}
+	if err := json.Unmarshal(b, &standalone); err != nil {
+		return err
+	}
+	*s = RichTextHeader{
+		Type:     RTEHeader,
+		Elements: rts.Elements,
+		Level:    standalone.Level,
+	}
+	return nil
+}
+
+type RichTextDivider struct {
+	Type RichTextElementType `json:"type"`
+}
+
+func (s *RichTextDivider) RichTextElementType() RichTextElementType {
+	return s.Type
 }
