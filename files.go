@@ -40,10 +40,16 @@ type File struct {
 	PrettyType        string `json:"pretty_type"`
 	User              string `json:"user"`
 
-	Mode         string `json:"mode"`
-	Editable     bool   `json:"editable"`
-	IsExternal   bool   `json:"is_external"`
-	ExternalType string `json:"external_type"`
+	Mode             string   `json:"mode"`
+	Editable         bool     `json:"editable"`
+	IsExternal       bool     `json:"is_external"`
+	ExternalType     string   `json:"external_type"`
+	ExternalURL      string   `json:"external_url"`
+	MediaDisplayType string   `json:"media_display_type"`
+	IsDeleted        JSONBool `json:"is_deleted"`
+	IsTombstoned     JSONBool `json:"is_tombstoned"`
+	IsHiddenByLimit  JSONBool `json:"is_hidden_by_limit"`
+	RestrictionType  JSONInt  `json:"restriction_type"`
 
 	Size int `json:"size"`
 
