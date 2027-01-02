@@ -49,7 +49,7 @@ type File struct {
 	IsDeleted        JSONBool `json:"is_deleted"`
 	IsTombstoned     JSONBool `json:"is_tombstoned"`
 	IsHiddenByLimit  JSONBool `json:"is_hidden_by_limit"`
-	RestrictionType  int      `json:"restriction_type"`
+	RestrictionType  JSONInt  `json:"restriction_type"`
 
 	Size int `json:"size"`
 

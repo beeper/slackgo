@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"fmt"
+	"math"
 	"net/url"
 	"strconv"
 	"strings"
@@ -438,11 +439,35 @@ func (b *JSONBool) UnmarshalJSON(buf []byte) error {
 		*b = JSONBool(v)
 		return nil
 	}
-	v, err := strconv.ParseInt(string(s), 10, 64)
-	if err != nil {
-		return err
+	if v, err := strconv.ParseInt(string(s), 10, 64); err == nil {
+		*b = JSONBool(v != 0)
+		return nil
 	}
-	*b = JSONBool(v != 0)
+	if v, err := strconv.ParseFloat(string(s), 64); err == nil && !math.IsNaN(v) && !math.IsInf(v, 0) {
+		*b = JSONBool(v != 0)
+		return nil
+	}
+	*b = false
+	return nil
+}
+
+type JSONInt int
+
+func (i *JSONInt) UnmarshalJSON(buf []byte) error {
+	s := bytes.TrimSpace(bytes.Trim(bytes.TrimSpace(buf), `"`))
+	if len(s) == 0 || bytes.EqualFold(s, []byte("null")) {
+		*i = 0
+		return nil
+	}
+	if v, err := strconv.ParseInt(string(s), 10, 64); err == nil {
+		*i = JSONInt(v)
+		return nil
+	}
+	if v, err := strconv.ParseFloat(string(s), 64); err == nil && v == math.Trunc(v) && v >= math.MinInt32 && v <= math.MaxInt32 {
+		*i = JSONInt(v)
+		return nil
+	}
+	*i = 0
 	return nil
 }
 
