@@ -426,6 +426,26 @@ func (t *JSONTime) UnmarshalJSON(buf []byte) error {
 	return nil
 }
 
+type JSONBool bool
+
+func (b *JSONBool) UnmarshalJSON(buf []byte) error {
+	s := bytes.TrimSpace(bytes.Trim(bytes.TrimSpace(buf), `"`))
+	if len(s) == 0 || bytes.EqualFold(s, []byte("null")) {
+		*b = false
+		return nil
+	}
+	if v, err := strconv.ParseBool(string(s)); err == nil {
+		*b = JSONBool(v)
+		return nil
+	}
+	v, err := strconv.ParseInt(string(s), 10, 64)
+	if err != nil {
+		return err
+	}
+	*b = JSONBool(v != 0)
+	return nil
+}
+
 // Team contains details about a team
 type Team struct {
 	ID     string `json:"id"`
